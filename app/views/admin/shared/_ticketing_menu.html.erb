@@ -2,7 +2,7 @@
 <li class="<%= 'active' if request.original_url.include? 'admin/ticketing' %>">
   <a href="#"><i class="fa fa-headset fa-fw"></i> Ticketing
     <% if max > 0 %>
-      &nbsp; &nbsp; <span class="badge"><%= max %></span>
+      <span class="badge rounded-pill text-bg-danger ms-2"><%= max %></span>
     <% end %>
     <span class="fa arrow"></span></a>
   <ul class="nav nav-second-level">
@@ -12,7 +12,7 @@
           <%= q.name %>
           <% count = TicketingCache.open_tickets_count_queue(q.id) %>
           <% if count > 0 %>
-            &nbsp; &nbsp; <span class="badge"><%= count %></span>
+            <span class="badge rounded-pill text-bg-danger ms-2"><%= count %></span>
           <% end %>
         <% end %>
       </li>
