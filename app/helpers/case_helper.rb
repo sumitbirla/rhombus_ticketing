@@ -1,16 +1,13 @@
 module CaseHelper
+  # Bootstrap 5 contexts for the status and priority colours.
+  CASE_INDICATOR_COLOURS = {
+    'new' => 'info', 'open' => 'success',
+    'high' => 'warning', 'urgent' => 'danger'
+  }.freeze
+
   def case_status_indicator(status)
     status = status.status if status.class.name == "Case"
-
-    if status == 'new'
-      css_class = 'label-info'
-    elsif status == 'open'
-      css_class = 'label-success'
-    else
-      css_class = 'label-default'
-    end
-
-    "<span class='label #{css_class}'>#{status}</span>".html_safe
+    case_indicator(status, CASE_INDICATOR_COLOURS[status] || 'secondary')
   end
 
   def case_priority_indicator(priority)
@@ -22,21 +19,22 @@ module CaseHelper
                         .first
 
     if list_item.nil?
-      if priority == 'high'
-        css_class = 'label-warning'
-      elsif priority == 'normal'
-        css_class = 'label-default'
-      elsif priority == 'urgent'
-        css_class = 'label-danger'
-      else
-        css_class = 'label-default'
-      end
-
-      str = "<span class='label #{css_class}'>#{priority}</span>"
+      case_indicator(priority, CASE_INDICATOR_COLOURS[priority] || 'secondary')
     else
-      str = "<span class='label' style='background-color: #{list_item.background_color}; color: #{list_item.foreground_color}'>#{priority}</span>"
+      case_indicator(priority, nil, "background-color: #{list_item.background_color}; color: #{list_item.foreground_color}")
     end
+  end
 
-    str.html_safe
+  private
+
+  # Admin pages use Bootstrap 5 badges; the customer portals are still on
+  # Bootstrap 3 and keep its labels.
+  def case_indicator(text, colour, style = nil)
+    if controller_path.start_with?("admin/")
+      css = colour ? "badge text-bg-#{colour}" : "badge"
+    else
+      css = colour ? "label label-#{{ 'secondary' => 'default' }.fetch(colour, colour)}" : "label"
+    end
+    content_tag(:span, text, class: css, style: style)
   end
 end
