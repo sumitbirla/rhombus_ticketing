@@ -1,7 +1,7 @@
 <tr class="<%= "light" if c.status == "closed" %>">
   <td><input type="checkbox" name="case_id[]" class="multiselect" value="<%= c.id %>"/></td>
   <td><%= link_to c.id, admin_ticketing_case_path(c) %></td>
-  <td nowrap><%= systime c.received_at %></td>
+  <td nowrap><%= systime_short c.received_at %></td>
   <td>
     <% if c.user %>
       <%= link_to c.user.name, admin_system_user_path(c.user_id) %>
