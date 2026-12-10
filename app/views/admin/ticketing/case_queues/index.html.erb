@@ -56,11 +56,11 @@
         <% end %>
       </td>
       <td class="actions">
-        <%= link_to "edit", edit_admin_ticketing_case_queue_path(queue) %>
+        <%= row_icon_link :edit, edit_admin_ticketing_case_queue_path(queue) %>
         <% if total > 0 %>
           <span class="text-body-tertiary" title="Deleting a queue deletes its <%= pluralize total, 'case' %>; move or remove them first"><i class="fa fa-lock"></i></span>
         <% else %>
-          <%= link_to "delete",
+          <%= row_icon_link :delete,
                       {action: "destroy", id: queue.id},
                       method: :delete,
                       data: {confirm: "Delete the queue #{queue.name}?"} %>
