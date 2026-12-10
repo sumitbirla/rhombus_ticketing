@@ -1,129 +1,135 @@
-<h2>
-  <div class="float-end">
-    <%= case_status_indicator(@case) %>
-    <%= case_priority_indicator(@case) %>
+<% c = @case %>
+<div class="float-end d-flex gap-2 align-items-center">
+  <%= case_status_indicator(c) %>
+  <%= case_priority_indicator(c) %>
+</div>
+<h2 class="mb-1">Case #<%= c.id %></h2>
+<div class="mb-3 text-body-secondary"><%= c.subject %></div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Customer</div>
+      <table class="table table-sm summary admin-details mb-0">
+        <tr>
+          <td>Name</td>
+          <td>
+            <% if c.user %>
+              <%= link_to c.user.name, admin_system_user_path(c.user) %>
+            <% else %>
+              <%= c.name.presence || tag.span("Not given", class: "light") %>
+            <% end %>
+          </td>
+        </tr>
+        <tr>
+          <td>Email</td>
+          <td class="admin-break">
+            <% if c.email.present? %>
+              <%= link_to "mailto:#{c.email}" do %><i class="fa fa-envelope"></i> <%= c.email %><% end %>
+            <% else %>
+              <span class="light">Not given</span>
+            <% end %>
+          </td>
+        </tr>
+        <% if c.phone.present? %>
+          <tr>
+            <td>Phone</td>
+            <td><%= link_to "tel:#{c.phone}" do %><i class="fa fa-phone"></i> <%= number_to_phone(c.phone) %><% end %></td>
+          </tr>
+        <% end %>
+      </table>
+    </div>
   </div>
-  Case #<%= @case.id %></h2>
+  <div class="col-lg-6">
+    <div class="card h-100">
+      <div class="card-header">Case</div>
+      <table class="table table-sm summary admin-details mb-0">
+        <tr>
+          <td>Queue</td>
+          <td><%= link_to c.case_queue.name, admin_ticketing_cases_path(queue_id: c.case_queue_id, status: c.status) %></td>
+        </tr>
+        <tr>
+          <td>Assigned to</td>
+          <td><%= c.assignee ? link_to(c.assignee, admin_system_user_path(c.assignee)) : tag.span("Nobody", class: "light") %></td>
+        </tr>
+        <tr>
+          <td>Received</td>
+          <td><%= systime c.received_at %> <span class="light">(<%= time_ago_in_words(c.received_at) %> ago)</span></td>
+        </tr>
+        <tr>
+          <td>Via</td>
+          <td>
+            <%= c.received_via %>
+            <% if c.raw_data.present? %>
+              · <%= link_to "raw data", raw_data_admin_ticketing_case_path(c), class: "small", target: "_blank", rel: "noopener" %>
+            <% end %>
+          </td>
+        </tr>
+      </table>
+    </div>
+  </div>
+</div>
 
-<table class="table summary table-sm table-bordered">
-  <% unless @case.assignee.nil? %>
-    <tr>
-      <td class="col-md-3">Assigned to</td>
-      <td><%= link_to @case.assignee, admin_system_user_path(@case.assignee) %></td>
-    </tr>
-  <% end %>
-  <tr>
-    <td>Received</td>
-    <td><%= systime @case.received_at %>  &nbsp;
-      <span class="light">(<%= time_ago_in_words(@case.received_at) %> ago)</span></td>
-  </tr>
-  <tr>
-    <td>Via</td>
-    <td>
-      <%= @case.received_via %>
-      <%= link_to "raw data", raw_data_admin_ticketing_case_path(@case), class: "small", target: "_new" %>
-    </td>
-  </tr>
-</table>
-
-<table class="table summary table-sm table-bordered">
-  <tr>
-    <td class="col-md-3">Customer</td>
-    <td>
-      <% if @case.user_id %>
-        <%= link_to @case.user.name, admin_system_user_path(@case.user) %>
-      <% else %>
-        <%= @case.name %>
-      <% end %>
-    </td>
-  </tr>
-  <tr>
-    <td>Email</td>
-    <td>
-      <%= link_to "mailto:#{@case.email}" do %>
-        <i class="fa fa-envelope"></i> <%= @case.email %>
-      <% end %>
-    </td>
-  </tr>
-  <% unless @case.phone.blank? %>
-    <tr>
-      <td>Phone</td>
-      <td>
-        <%= link_to "tel:#{@case.phone}" do %>
-          <i class="fa fa-phone"></i> <%= number_to_phone(@case.phone) %>
+<div class="card mb-3">
+  <div class="card-header">
+    <span class="float-end small text-body-secondary"><%= systime c.received_at %></span>
+    <%= c.user&.name || c.name %> <span class="small text-body-secondary fw-normal">· original request</span>
+  </div>
+  <div class="card-body admin-break">
+    <%= c.description.present? ? simple_format(c.description) : tag.span("No description", class: "light") %>
+  </div>
+  <% unless c.attachments.blank? %>
+    <div class="card-footer d-flex flex-wrap gap-3">
+      <% c.attachments.each do |attch| %>
+        <%= link_to cdn_download_url(attch.file_path), target: "_blank", rel: "noopener", class: "text-decoration-none small", title: attch.file_name do %>
+          <%= icon_for_mimetype(attch.content_type, "text-body-secondary") %> <%= truncate(attch.file_name, length: 28) %>
         <% end %>
-      </td>
-    </tr>
+      <% end %>
+    </div>
   <% end %>
-  <tr>
-    <td>Subject</td>
-    <td><%= @case.subject %></td>
-  </tr>
-  <tr>
-    <td>Description</td>
-    <td><%= @case.description.gsub("\n", "<br>").html_safe %></td>
-  </tr>
-  <% unless @case.attachments.blank? %>
-    <tr>
-      <td>Attachments</td>
-      <td>
-        <ul style="padding-left: 0;">
-          <% @case.attachments.each do |attch| %>
-            <li style="display: inline-block; text-align: center; width: 80px; margin-top: 8px;">
-              <%= link_to cdn_download_url(attch.file_path), target: "_blank" do %>
-                <%= icon_for_mimetype(attch.content_type, "fa-4x text-muted") %><br>
-                <span style="font-size: 8pt;"><%= truncate(attch.file_name, length: 12) %></span>
-              <% end %>
-            </li>
-          <% end %>
-        </ul>
-      </td>
-    </tr>
-  <% end %>
-</table>
+</div>
 
-<% @case.updates.each do |update| %>
-  <div class="card mb-3">
+<% c.updates.each do |update|
+  staff = update.user.present?
+  changes = []
+  changes << ["Status", update.new_state] if update.new_state.present?
+  changes << ["Priority", update.new_priority] if update.new_priority.present?
+  changes << ["Assigned to", User.find_by(id: update.new_assignee)&.to_s || "user ##{update.new_assignee}"] if update.new_assignee.present?
+%>
+  <div class="card mb-3" <%= 'style="border-left: 3px solid var(--bs-primary)"'.html_safe if staff %>>
     <div class="card-header">
-      <span class="float-end"><%= systime update.received_at %></span>
-      <h4 class="card-title mb-0 fs-6"><%= update.user || update.case.name %></h4>
+      <span class="float-end small text-body-secondary"><%= systime update.received_at %></span>
+      <%= update.user || c.name %>
+      <% if staff %><span class="badge text-bg-light border fw-normal ms-1">Staff</span><% end %>
     </div>
-    <div class="card-body">
-      <% unless update.response.blank? %>
-        <%= update.response.gsub("\n", "<br>").html_safe %>
-      <% end %>
-
-      <% unless update.private_note.blank? %>
-        <div class="alert alert-warning"><%= update.private_note %></div>
-      <% end %>
-    </div>
-    <div class="card-footer">
-      <% unless update.new_state.blank? %>
-        <b>status&rarr;</b><%= update.new_state %> &nbsp; &nbsp; &nbsp;
-      <% end %>
-
-      <% unless update.new_priority.blank? %>
-        <b>priority&rarr;</b><%= update.new_priority %> &nbsp; &nbsp; &nbsp;
-      <% end %>
-
-      <% unless update.new_assignee.nil? %>
-        <b>reassigned&rarr;</b><%= User.find(update.new_assignee) %>
-      <% end %>
-
-      <div class="float-end light">
-        <% update.attachments.each do |attch| %>
-          <%= link_to cdn_download_url(attch.file_path), target: "_blank" do %>
-            <%= icon_for_mimetype(attch.content_type, "text-muted") %>
-            <%= truncate(attch.file_name, length: 12) %> &nbsp; &nbsp;
-          <% end %>
-        <% end %>
-
-        <% unless update.raw_data.blank? %>
-          <%= link_to "raw data", raw_data_admin_ticketing_case_update_path(update), class: "small" %>
+    <% if update.response.present? || update.private_note.present? %>
+      <div class="card-body admin-break">
+        <%= simple_format(update.response) if update.response.present? %>
+        <% if update.private_note.present? %>
+          <div class="alert alert-warning mb-0 <%= 'mt-3' if update.response.present? %>">
+            <div class="small fw-semibold mb-1"><i class="fa fa-lock"></i> Private note</div>
+            <%= simple_format(update.private_note, {}, wrapper_tag: "div") %>
+          </div>
         <% end %>
       </div>
-    </div>
-
+    <% end %>
+    <% if changes.any? || update.attachments.any? || update.raw_data.present? %>
+      <div class="card-footer d-flex flex-wrap gap-3 align-items-center small">
+        <% changes.each do |label, value| %>
+          <span><span class="text-body-secondary"><%= label %> →</span> <strong><%= value %></strong></span>
+        <% end %>
+        <span class="ms-auto d-flex flex-wrap gap-3">
+          <% update.attachments.each do |attch| %>
+            <%= link_to cdn_download_url(attch.file_path), target: "_blank", rel: "noopener", class: "text-decoration-none", title: attch.file_name do %>
+              <%= icon_for_mimetype(attch.content_type, "text-body-secondary") %> <%= truncate(attch.file_name, length: 24) %>
+            <% end %>
+          <% end %>
+          <% if update.raw_data.present? %>
+            <%= link_to "raw data", raw_data_admin_ticketing_case_update_path(update), target: "_blank", rel: "noopener" %>
+          <% end %>
+        </span>
+      </div>
+    <% end %>
   </div>
 <% end %>
 
@@ -134,40 +140,48 @@
   assignee_list = User.where(role_id: role_ids).select(:id, :name).order(:name)
 %>
 <%= form_for [:admin, :ticketing, case_update] do |f| %>
-  <div class="card mb-3 border-success-subtle card-success">
-    <div class="card-header">
-      Your response:
-      <span class="float-end"><i class="fa fa-user"></i> <%= current_user %></span>
+  <div class="card mb-3 border-success-subtle">
+    <div class="card-header d-flex align-items-center">
+      <span>Add an update</span>
+      <span class="ms-auto small text-body-secondary"><i class="fa fa-user"></i> <%= current_user %></span>
     </div>
     <div class="card-body">
       <%= f.hidden_field :user_id %>
       <%= f.hidden_field :case_id %>
-      <div class="row">
-        <div class="col-md-8"><%= f.text_area :response, rows: 8, style: "width: 100%", placeholder: "Response to customer..." %></div>
-        <div class="col-md-4"><%= f.text_area :private_note, rows: 5, style: "width: 100%; background-color: #FFF8DC;", placeholder: "Private note..." %></div>
+      <div class="row g-3">
+        <div class="col-lg-8">
+          <%= f.label :response, "Reply to customer", class: "form-label" %>
+          <%= f.text_area :response, rows: 8, class: "form-control", placeholder: "Write a reply…" %>
+          <div class="form-text">
+            <% if c.email.present? %>
+              Emailed to <%= c.email %> when you submit.
+            <% else %>
+              This case has no email address, so the reply can't be emailed.
+            <% end %>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <%= f.label :private_note, "Private note", class: "form-label" %>
+          <%= f.text_area :private_note, rows: 8, class: "form-control bg-warning-subtle", placeholder: "Only visible here…" %>
+          <div class="form-text">Not sent to the customer.</div>
+        </div>
       </div>
     </div>
-    <div class="card-footer">
-      <%= f.select :new_state, Case.valid_states - [@case.status], prompt: "- change state -" %>
-      <%= f.select :new_priority, Case.valid_priorities - [@case.priority], prompt: "- change priority -" %>
-      <%= f.collection_select :new_assignee, assignee_list, :id, :name, prompt: "- assign to -" %>
-      <%= f.submit "Submit Update", class: "btn btn-primary float-end" %>
-      <div style="clear: right;"></div>
+    <div class="card-footer d-flex flex-wrap gap-2 align-items-center">
+      <%= f.select :new_state, (Case.valid_states - [c.status]).map { |s| [s.humanize, s] }, { prompt: "Status: #{c.status.to_s.humanize}" }, class: "form-select form-select-sm w-auto" %>
+      <%= f.select :new_priority, (Case.valid_priorities - [c.priority]).map { |p| [p.humanize, p] }, { prompt: "Priority: #{c.priority.to_s.humanize}" }, class: "form-select form-select-sm w-auto" %>
+      <%= f.collection_select :new_assignee, assignee_list, :id, :name, { prompt: "Assign to…" }, class: "form-select form-select-sm w-auto",
+                              title: "The new assignee is emailed" %>
+      <%= f.submit "Submit update", class: "btn btn-primary ms-auto", data: { disable_with: "Submitting…" } %>
     </div>
   </div>
 <% end %>
 
 
-
-
-
-
-<% content_for :title do %>
-  Case #<%= @case.id %>
-<% end %>
+<% content_for :title, "Case ##{c.id}: #{c.subject}" %>
 
 <% content_for :breadcrumbs do %>
   <li><a href="#">Ticketing</a></li>
   <li><%= link_to @case.case_queue.name, admin_ticketing_cases_path(queue_id: @case.case_queue_id, status: :open) %></li>
-  <li>Case #<%= @case.id %></li>
+  <li class="active">Case #<%= c.id %></li>
 <% end %>
