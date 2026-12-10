@@ -1,53 +1,106 @@
-<h2><%= @case_queue.name %></h2>
+<% q = @case_queue %>
+<h2><i class="fa fa-inbox"></i> <%= q.persisted? ? "Edit queue #{q.name_was}" : "New queue" %></h2>
 <hr/>
 
-<%= simple_form_for [:admin, :ticketing, @case_queue] do |f| %>
+<% if q.pop3_enabled && q.pop3_error.present? %>
+  <div class="alert alert-danger"><i class="fa fa-triangle-exclamation"></i> Last mailbox check failed: <%= q.pop3_error %></div>
+<% end %>
 
+<%= simple_form_for [:admin, :ticketing, q], admin_layout: :vertical, html: { class: "admin-edit", autocomplete: "off" } do |f| %>
   <%= render 'admin/shared/error_messages', object: f.object %>
 
-  <%= f.input :pop3_error, as: :hidden %>
+  <div class="row g-4 mb-4">
+    <div class="col-xl-6">
+      <div class="card mb-4">
+        <div class="card-header">Queue</div>
+        <div class="card-body row g-3">
+          <%= f.input :name, input_html: { placeholder: "e.g. Customer Service" }, wrapper_html: { class: "col-12 mb-0" } %>
+          <%= f.association :assigned, label: "Assign new cases to", include_blank: "Nobody",
+                            hint: "They're emailed when a case is assigned", wrapper_html: { class: "col-12 mb-0" } %>
+        </div>
+      </div>
 
-  <%= f.input :name %>
-  <%= f.association :assigned %>
-  <%= f.input :reply_name %>
-  <%= f.input :reply_email %>
-  <%= f.input :reply_signature, input_html: {rows: 5} %>
-  <%= ckeditor_input(@case_queue, "web_instruction") %>
-  <%= ckeditor_input(@case_queue, "web_confirmation") %>
-  <%= f.input :affiliate_id %>
-  <%= f.input :inactivity_expiration_days %>
-  <%= f.input :blocked_emails %>
+      <div class="card">
+        <div class="card-header">Replies <span class="small text-body-secondary fw-normal">— how emails to customers are sent</span></div>
+        <div class="card-body row g-3">
+          <%= f.input :reply_name, label: "From name", wrapper_html: { class: "col-12 mb-0" } %>
+          <%= f.input :reply_email, label: "From email", input_html: { type: "email" }, wrapper_html: { class: "col-12 mb-0" } %>
+          <%= f.input :reply_signature, label: "Signature", hint: "Added below every reply",
+                      input_html: { rows: 4, class: "admin-mono small" }, wrapper_html: { class: "col-12 mb-0" } %>
+        </div>
+      </div>
+    </div>
 
-  <div class="card mb-3 border-info-subtle card-info">
-    <div class="card-header">POP3 Gateway</div>
-    <div class="card-body">
-      <%= f.input :pop3_enabled, label: 'Enabled' %>
-      <%= f.input :pop3_host, label: 'Host', placeholder: 'eg. pop3.mydomain.com' %>
-      <%= f.input :pop3_port, label: 'Port' %>
-      <%= f.input :pop3_use_ssl, label: 'Use SSL' %>
-      <%= f.input :pop3_login, label: 'Login' %>
-      <%= f.input :pop3_password, as: :string, label: 'Password' %>
+    <div class="col-xl-6">
+      <div class="card">
+        <div class="card-header d-flex align-items-center">
+          <span>Incoming mail (POP3)</span>
+          <span class="ms-auto small">
+            <% if q.pop3_enabled %>
+              <span class="badge <%= q.pop3_error.present? ? 'text-bg-danger' : 'text-bg-success' %>"><%= q.pop3_error.present? ? "Failing" : "Enabled" %></span>
+            <% else %>
+              <span class="badge text-bg-secondary">Off</span>
+            <% end %>
+          </span>
+        </div>
+        <div class="card-body row g-3">
+          <div class="col-12">
+            <div class="form-check mb-0">
+              <%= f.check_box :pop3_enabled, class: "form-check-input" %>
+              <%= f.label :pop3_enabled, "Check this mailbox for new cases", class: "form-check-label" %>
+            </div>
+          </div>
+          <%= f.input :pop3_host, label: "Host", input_html: { placeholder: "e.g. pop.gmail.com" }, wrapper_html: { class: "col-sm-8 mb-0" } %>
+          <%= f.input :pop3_port, label: "Port", wrapper_html: { class: "col-sm-4 mb-0" } do %>
+            <%= f.number_field :pop3_port, min: 1, max: 65535, class: "form-control" %>
+          <% end %>
+          <div class="col-12">
+            <div class="form-check mb-0">
+              <%= f.check_box :pop3_use_ssl, class: "form-check-input" %>
+              <%= f.label :pop3_use_ssl, "Use SSL", class: "form-check-label" %>
+            </div>
+          </div>
+          <%= f.input :pop3_login, label: "Login", input_html: { autocomplete: "off" }, wrapper_html: { class: "col-12 mb-0" } %>
+          <%= f.input :pop3_password, label: "Password", wrapper_html: { class: "col-sm-6 mb-0" },
+                      hint: (q.persisted? && q.pop3_password_was.present? ? "Saved. Leave blank to keep it." : nil) do %>
+            <%= f.password_field :pop3_password, value: "", autocomplete: "new-password", class: "form-control",
+                                 placeholder: (q.persisted? && q.pop3_password_was.present? ? "••••••••" : "") %>
+          <% end %>
+        </div>
+      </div>
     </div>
   </div>
 
-  <%= button_tag "Save changes", :class => "btn btn-primary", data: {disable_with: "<i class='fa fa-spinner fa-spin'></i> Please wait ..."} %>
+  <div class="card mb-4">
+    <div class="card-header">Other fields <span class="small text-body-secondary fw-normal">— stored, but not used by this app</span></div>
+    <div class="card-body row g-3">
+      <%= f.input :affiliate_id, label: "Affiliate ID", wrapper_html: { class: "col-sm-4 mb-0" } do %>
+        <%= f.number_field :affiliate_id, min: 1, class: "form-control" %>
+      <% end %>
+      <%= f.input :inactivity_expiration_days, label: "Inactivity expiration (days)", wrapper_html: { class: "col-sm-4 mb-0" } do %>
+        <%= f.number_field :inactivity_expiration_days, min: 0, class: "form-control" %>
+      <% end %>
+      <%= f.input :blocked_emails, input_html: { rows: 2 }, wrapper_html: { class: "col-12 mb-0" } %>
+      <div class="col-lg-6"><%= ckeditor_input(q, "web_instruction", layout: :vertical, class: "mb-0") %></div>
+      <div class="col-lg-6"><%= ckeditor_input(q, "web_confirmation", layout: :vertical, class: "mb-0") %></div>
+    </div>
+  </div>
 
+  <div class="d-flex align-items-center gap-3">
+    <%= button_tag "Save queue", class: "btn btn-primary", data: {disable_with: "<i class='fa fa-spinner fa-spin'></i> Saving…"} %>
+    <%= link_to "Cancel", admin_ticketing_case_queues_path, class: "btn btn-link text-body-secondary" %>
+  </div>
 <% end %>
 
 
-
-<% content_for :title do %>
-  Case Queues: <%= @case_queue.name %>
-<% end %>
-
+<% content_for :title, q.persisted? ? "Queue #{q.name_was}" : "New queue" %>
 
 <% content_for :menu do
   render "admin/shared/ticketing_menu"
 end %>
 
-
 <% content_for :breadcrumbs do %>
   <li><a href="#">Ticketing</a></li>
   <li><%= link_to "Queues", admin_ticketing_case_queues_path %></li>
-  <li class="active"><%= @case_queue.name %></li>
+  <li class="active"><%= q.persisted? ? q.name_was : "New" %></li>
 <% end %>

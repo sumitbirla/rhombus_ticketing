@@ -11,7 +11,7 @@ class Admin::Ticketing::CaseQueuesController < Admin::BaseController
   end
 
   def new
-    @case_queue = authorize CaseQueue.new(name: 'New queue')
+    @case_queue = authorize CaseQueue.new(pop3_port: 995, pop3_use_ssl: true)
     render 'edit'
   end
 
@@ -57,7 +57,13 @@ class Admin::Ticketing::CaseQueuesController < Admin::BaseController
   private
 
   def case_queue_params
-    params.require(:case_queue).permit!
+    permitted = params.require(:case_queue).permit(:name, :initial_assignment, :reply_name, :reply_email, :reply_signature,
+                                                   :web_instruction, :web_confirmation, :affiliate_id, :inactivity_expiration_days,
+                                                   :blocked_emails, :pop3_enabled, :pop3_host, :pop3_port, :pop3_use_ssl,
+                                                   :pop3_login, :pop3_password)
+    # The password field is left blank on the form; blank means keep the current one.
+    permitted.delete(:pop3_password) if permitted[:pop3_password].blank? && action_name == "update"
+    permitted
   end
 
 end
